@@ -24,6 +24,16 @@ input[type=file]::file-selector-button{background:#eff4f8;color:var(--navy);bord
 #status{margin:12px 0 0;min-height:18px;color:#277054;font-size:12px;line-height:1.4}
 @media(max-width:850px){main{grid-template-columns:1fr;padding:12px;gap:12px}.preview{position:static;grid-row:1}.panel{padding:15px}header{padding:14px}.canvas-wrap{padding:7px}.tag{display:none}}
 @media print{@page{size:A4 landscape;margin:0}body{background:white}header,.editor,.preview-header,.actions,.footer-note,#status{display:none!important}main{display:block;margin:0;padding:0;max-width:none}.preview{position:static;padding:0;border:0;box-shadow:none;border-radius:0;overflow:hidden}.canvas-wrap{padding:0;background:white;border:none;border-radius:0;height:210mm;display:flex;align-items:center;justify-content:center}canvas{width:auto;max-width:297mm;height:auto;max-height:210mm;box-shadow:none}}
+
+.batch-panel{background:#f1f6fa;border:1px solid #d5e1ea;border-radius:10px;padding:12px;margin:13px 0 17px}
+.batch-panel .actions{margin-top:9px}.batch-panel button{font-size:12px;padding:8px 10px}
+.batch-panel .mini{display:flex;justify-content:space-between;align-items:center;gap:7px;margin:7px 0}
+.batch-panel .mini span{font-size:12px;color:var(--muted)}
+.batch-panel .notice{font-size:12px;line-height:1.45;color:#a14444;margin:7px 0}
+.batch-controls input[type=number]{padding:8px}.batch-controls select{padding:8px}
+.bulk-actions{border-top:1px solid var(--line);padding-top:13px;margin:14px 0 0}
+progress{width:100%;height:12px;accent-color:var(--navy);margin-top:8px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -34,6 +44,25 @@ input[type=file]::file-selector-button{background:#eff4f8;color:var(--navy);bord
 <section class="panel editor" aria-label="Formulir">
 <h2>Data sertifikat</h2><p class="hint">Isi formulir, unggah logo dan tanda tangan. Preview akan berubah otomatis.</p>
 <h3>01 — Peserta &amp; pelatihan</h3>
+<div class="batch-panel">
+  <label for="batchFile">Impor peserta massal (Excel / CSV)</label>
+  <p class="hint">Gunakan kolom <strong>Nama Peserta</strong> dan <strong>Nomor Sertifikat</strong> pada sheet pertama. Data lainnya berlaku untuk semua peserta.</p>
+  <div class="actions"><button type="button" id="templateXLSX">Template Excel</button><button type="button" id="templateCSV">Template CSV</button></div>
+  <input type="file" id="batchFile" accept=".xlsx,.csv" aria-label="Unggah daftar peserta">
+  <p class="hint" id="batchCount">Belum ada daftar peserta.</p><p class="notice" id="batchWarning" role="alert"></p>
+  <div id="batchControls" class="batch-controls" hidden>
+   <label for="participantSelect">Pilih peserta untuk preview</label>
+   <select id="participantSelect"></select>
+   <div class="mini"><button type="button" id="prevParticipant">‹ Sebelumnya</button><span id="selectedCount"></span><button type="button" id="nextParticipant">Berikutnya ›</button></div>
+   <small>Nama dan nomor di bawah dapat diedit untuk peserta yang dipilih.</small>
+   <label>Rentang ekspor (nomor urut peserta)</label>
+   <div class="split"><input type="number" id="rangeStart" min="1" value="1" aria-label="Peserta awal"><input type="number" id="rangeEnd" min="1" value="1" aria-label="Peserta akhir"></div>
+   <label for="batchFormat">Format sertifikat massal</label><select id="batchFormat"><option value="pdf">PDF (satu per peserta)</option><option value="png">PNG (satu per peserta)</option></select>
+   <div class="actions"><button type="button" class="primary full" id="batchExport" disabled>Unduh sertifikat massal (.ZIP)</button><button type="button" class="full" id="clearBatch">Hapus daftar</button></div>
+   <small>Untuk daftar besar, ekspor per rentang agar penggunaan memori lebih ringan.</small>
+  </div>
+</div>
+
 <label for="certificateTitle">Judul sertifikat</label><input id="certificateTitle" value="CERTIFICATE">
 <label for="number">Nomor sertifikat (opsional)</label><input id="number" value="CERT/TRN-001/XI/26">
 <label for="presentation">Kalimat pembuka</label><input id="presentation" value="This certificate is proudly presented to">
@@ -61,7 +90,7 @@ input[type=file]::file-selector-button{background:#eff4f8;color:var(--navy);bord
 <button type="button" id="print">Cetak</button>
 </div>
 <div class="footer-note"><span>PNG: 3200 × 2154 px · PDF: A4 landscape</span><span>Tanpa server atau internet</span></div>
-<p id="status" role="status" aria-live="polite"></p>
+<progress id="batchProgress" value="0" max="1" hidden></progress><div class="actions"><button type="button" id="cancelBatch" hidden>Batalkan ekspor</button></div><p id="status" role="status" aria-live="polite"></p>
 </section>
 </main>
 <script>
@@ -148,13 +177,13 @@ function multiline(text,y,maxWidth,startSize,minSize,maxLines,weight='bold',fami
  const pitch=Math.min(size*1.22,72/Math.max(1,lines.length-1));
  lines.forEach((l,i)=>c.fillText(l,W/2,y+(i-(lines.length-1)/2)*pitch,maxWidth));
 }
-function render(){
+function render(record=null){
  c.setTransform(S,0,0,S,0,0);c.clearRect(0,0,W,H);
  background();badge();
  centered($('certificateTitle').value,217,102,1130,sans,'normal',NAVY);
- centered($('number').value,285,30,1050,sans,'normal',DARK);
+ centered(record?.number??$('number').value,285,30,1050,sans,'normal',DARK);
  centered($('presentation').value,352,30,1120,sans,'normal',DARK);
- centered($('participant').value,438,78,1250,serif,'normal',BLUE);
+ centered(record?.name??$('participant').value,438,78,1250,serif,'normal',BLUE);
  line(244,485,1356,485,'#253540',1.7);
  centered('For participation as',522,29,1100,sans,'normal',DARK);
  centered($('role').value,593,71,1180,serif,'bold',BLUE);
@@ -193,9 +222,9 @@ function loadDefaultLogos(){
 
 function clearAsset(id){requests[id]++;assets[id]=null;$(id).value='';render()}
 document.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',()=>clearAsset(b.dataset.clear)));
-$('reset').addEventListener('click',()=>{if(!confirm('Reset semua data dan gambar?'))return;Object.entries(defaults).forEach(([id,value])=>$(id).value=value);Object.keys(assets).forEach(clearAsset);render();loadDefaultLogos();status('Formulir dan logo bawaan direset.')});
+$('reset').addEventListener('click',()=>{if(!confirm('Reset semua data dan gambar?'))return;clearBatch();Object.entries(defaults).forEach(([id,value])=>$(id).value=value);Object.keys(assets).forEach(clearAsset);render();loadDefaultLogos();status('Formulir dan logo bawaan direset.')});
 function filename(){return 'Certificate - '+($('participant').value.trim()||'Participant').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)}
-function download(blob,ext){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename()+'.'+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+function download(blob,ext,base=filename()){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=base+'.'+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
 function makeBlob(type,quality){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Gagal membuat gambar')),type,quality))}
 $('downloadPNG').addEventListener('click',async()=>{try{await logoReady;render();download(await makeBlob('image/png'),'png');status('Unduhan PNG dimulai.')}catch(e){status(e.message,true)}});
 // Minimal PDF writer: embed a high-resolution JPEG onto a landscape A4 page.
@@ -220,6 +249,243 @@ async function createPDF(){
 }
 $('downloadPDF').addEventListener('click',async()=>{const b=$('downloadPDF');b.disabled=true;try{await logoReady;render();download(await createPDF(),'pdf');status('Unduhan PDF dimulai.')}catch(e){status(e.message,true)}finally{b.disabled=false}});
 $('print').addEventListener('click',async()=>{await logoReady;render();window.print()});
+// ===== Bulk import and export (all data processed locally) =====
+let batchRows=[],selectedIndex=-1,busy=false,cancelBatch=false,importGeneration=0;
+const utf8=new TextEncoder(),decoder=new TextDecoder('utf-8');
+const cleanHeader=x=>String(x??'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g,'');
+function readCSV(text){
+ text=text.replace(/^\uFEFF/,'');
+ // Detect comma, semicolon or tab outside quotes in the first nonempty record.
+ let first=text.split(/\r?\n/).find(l=>l.trim())||'',counts={',':0,';':0,'\t':0},quoted=false;
+ for(let i=0;i<first.length;i++){let ch=first[i];if(ch==='"'){if(quoted&&first[i+1]==='"'){i++;continue}quoted=!quoted}else if(!quoted&&ch in counts)counts[ch]++}
+ const delimiter=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+ const rows=[];let row=[],value='',inside=false;
+ for(let i=0;i<text.length;i++){
+   const ch=text[i];
+   if(ch==='"'){if(inside&&text[i+1]==='"'){value+='"';i++}else if(inside||value===''){inside=!inside}else value+=ch}
+   else if(!inside&&ch===delimiter){row.push(value);value=''}
+   else if(!inside&&(ch==='\r'||ch==='\n')){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(value);rows.push(row);row=[];value=''}
+   else value+=ch;
+ }
+ if(inside)throw Error('CSV memiliki tanda kutip yang belum ditutup.');
+ if(row.length||value!==''){row.push(value);rows.push(row)}
+ return rows;
+}
+// Read ZIP central directory (XLSX is a ZIP containing XML).
+function zipEntries(buffer){
+ const bytes=buffer instanceof Uint8Array?buffer:new Uint8Array(buffer),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ let end=-1;for(let p=bytes.length-22;p>=Math.max(0,bytes.length-65557);p--){if(view.getUint32(p,true)===0x06054b50&&p+22+view.getUint16(p+20,true)===bytes.length){end=p;break}}
+ if(end<0)throw Error('File Excel tidak valid atau masih dalam format .xls. Gunakan .xlsx atau CSV.');
+ const count=view.getUint16(end+10,true),result=new Map();let pos=view.getUint32(end+16,true);
+ if(count===65535||pos===0xffffffff)throw Error('Arsip Excel ZIP64 tidak didukung. Simpan lembar kecil sebagai .xlsx.');
+ for(let i=0;i<count;i++){
+   if(pos+46>bytes.length||view.getUint32(pos,true)!==0x02014b50)throw Error('Struktur arsip Excel rusak.');
+   const method=view.getUint16(pos+10,true),compressed=view.getUint32(pos+20,true),size=view.getUint32(pos+24,true);
+   const nameLen=view.getUint16(pos+28,true),extraLen=view.getUint16(pos+30,true),commentLen=view.getUint16(pos+32,true),local=view.getUint32(pos+42,true);
+   const name=decoder.decode(bytes.subarray(pos+46,pos+46+nameLen));pos+=46+nameLen+extraLen+commentLen;
+   if(local+30>bytes.length||view.getUint32(local,true)!==0x04034b50)throw Error('Data arsip Excel rusak.');
+   const start=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true);
+   if(start+compressed>bytes.length)throw Error('Isi arsip Excel tidak lengkap.');
+   result.set(name,{method,size,data:bytes.subarray(start,start+compressed)});
+ }
+ return result;
+}
+async function readZipText(entries,name){
+ const file=entries.get(name);if(!file)return null;
+ if(file.size>64*1024*1024)throw Error('Lembar Excel terlalu besar. Bagi file menjadi beberapa bagian.');
+ if(file.method===0)return decoder.decode(file.data);
+ if(file.method!==8)throw Error('Kompresi Excel tidak didukung.');
+ if(typeof DecompressionStream==='undefined')throw Error('Browser ini tidak mendukung impor XLSX. Buka dengan Chrome/Edge terbaru atau simpan sebagai CSV.');
+ try{
+   const stream=new Blob([file.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+   return await new Response(stream).text();
+ }catch{throw Error('Gagal membuka kompresi Excel. Coba simpan sebagai CSV atau gunakan Chrome/Edge terbaru.')}
+}
+function xmlDoc(str){
+ if(!str)throw Error('Komponen Excel tidak ditemukan.');
+ const doc=new DOMParser().parseFromString(str,'application/xml');
+ if(doc.getElementsByTagName('parsererror').length)throw Error('XML dalam file Excel tidak valid.');
+ return doc;
+}
+function tags(node,name){return Array.from(node.getElementsByTagNameNS('*',name))}
+function textNodes(node,name='t'){return tags(node,name).map(x=>x.textContent).join('')}
+function colIndex(ref){const match=String(ref).match(/^[A-Z]+/i);if(!match)return -1;let n=0;for(const ch of match[0].toUpperCase())n=n*26+ch.charCodeAt(0)-64;return n-1}
+function resolvePart(base,relative){
+ if(relative.startsWith('/'))return relative.slice(1);
+ const parts=(base.slice(0,base.lastIndexOf('/')+1)+relative).split('/');
+ const result=[];for(const p of parts){if(p==='..')result.pop();else if(p&&p!=='.')result.push(p)}
+ return result.join('/');
+}
+async function readXLSX(buffer){
+ const entries=zipEntries(buffer),workbookPath='xl/workbook.xml';
+ const workbook=xmlDoc(await readZipText(entries,workbookPath));
+ const sheet=tags(workbook,'sheet')[0];if(!sheet)throw Error('File Excel tidak memiliki sheet.');
+ const id=sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sheet.getAttribute('r:id');
+ const rels=xmlDoc(await readZipText(entries,'xl/_rels/workbook.xml.rels'));
+ const rel=tags(rels,'Relationship').find(r=>r.getAttribute('Id')===id);
+ const path=rel?resolvePart(workbookPath,rel.getAttribute('Target')):'xl/worksheets/sheet1.xml';
+ const strs=await readZipText(entries,'xl/sharedStrings.xml');
+ const shared=strs?tags(xmlDoc(strs),'si').map(si=>textNodes(si)):[];
+ const stylesSrc=await readZipText(entries,'xl/styles.xml');
+ let numberFormats=[],customFormats={};
+ if(stylesSrc){
+   const styles=xmlDoc(stylesSrc);
+   for(const fmt of tags(styles,'numFmt'))customFormats[fmt.getAttribute('numFmtId')]=fmt.getAttribute('formatCode');
+   const cellXfs=tags(styles,'cellXfs')[0];
+   if(cellXfs)numberFormats=Array.from(cellXfs.children).filter(x=>x.localName==='xf').map(x=>Number(x.getAttribute('numFmtId')||0));
+ }
+ const sheetDoc=xmlDoc(await readZipText(entries,path));
+ return tags(sheetDoc,'row').map(row=>{
+  const values=[];let next=0;
+  for(const cell of tags(row,'c')){
+    const idx=colIndex(cell.getAttribute('r')),i=idx<0?next:idx;next=i+1;
+    const type=cell.getAttribute('t'),v=tags(cell,'v')[0]?.textContent??'';
+    let value=type==='s'?(shared[Number(v)]??''):type==='inlineStr'?textNodes(cell):v;
+    // Preserve simple custom zero-padding (e.g. numeric 12 displayed as 00012).
+    if((!type||type==='n')&&/^\d+$/.test(value)){
+      const format=customFormats[numberFormats[Number(cell.getAttribute('s')||0)]];
+      if(format&&/^0+$/.test(format))value=value.padStart(format.length,'0');
+    }
+    values[i]=value;
+  }
+  return values;
+ });
+}
+function normalizeRows(rows){
+ let header=-1,nameCol=-1,numberCol=-1;
+ const names=['namapeserta','namalengkap','participantname','fullname','participant','name','nama','namapenerima','recipientname'];
+ const numbers=['nomorsertifikat','nomersertifikat','nosertifikat','nomorcertificate','certificatenumber','certificateno','certificateid','idsertifikat','certnumber','certno','nomor','nomer','number','no'];
+ // Prefer explicit certificate number columns rather than an incidental row-number column.
+ for(let i=0;i<Math.min(rows.length,20);i++){
+   const h=rows[i].map(cleanHeader);
+   const n=names.map(a=>h.indexOf(a)).find(x=>x>=0),num=numbers.map(a=>h.indexOf(a)).find(x=>x>=0);
+   if(n!==undefined&&num!==undefined&&n!==num){header=i;nameCol=n;numberCol=num;break}
+ }
+ if(header<0)throw Error('Kolom tidak ditemukan. Gunakan header "Nama Peserta" dan "Nomor Sertifikat" seperti pada template.');
+ const records=[],missing=[],duplicates=new Set(),seen=new Set();
+ for(let i=header+1;i<rows.length;i++){
+   const row=rows[i],name=String(row[nameCol]??'').trim(),number=String(row[numberCol]??'').trim();
+   if(!name&&!number)continue;
+   if(!name||!number){missing.push(i+1);continue}
+   if(seen.has(number))duplicates.add(number);
+   seen.add(number);records.push({name,number});
+ }
+ if(missing.length)throw Error('Nama atau nomor sertifikat kosong pada baris '+missing.slice(0,12).join(', ')+(missing.length>12?' dan lainnya':'')+'. Lengkapi baris tersebut lalu impor ulang.');
+ if(!records.length)throw Error('Tidak ada peserta yang ditemukan.');
+ return {records,duplicates:[...duplicates]};
+}
+function updateBatchUI(){
+ const select=$('participantSelect');
+ select.replaceChildren();
+ batchRows.forEach((r,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=(i+1)+'. '+r.name+' — '+r.number;select.appendChild(option)});
+ if(selectedIndex>=0)select.value=String(selectedIndex);
+ $('batchControls').hidden=!batchRows.length;
+ $('batchCount').textContent=batchRows.length?batchRows.length+' peserta berhasil diimpor.':'Belum ada daftar peserta.';
+ $('rangeStart').max=Math.max(1,batchRows.length);$('rangeEnd').max=Math.max(1,batchRows.length);
+ if(batchRows.length){$('rangeStart').value=1;$('rangeEnd').value=batchRows.length}
+ $('batchExport').disabled=!batchRows.length;
+}
+function selectParticipant(index){
+ if(index<0||index>=batchRows.length)return;
+ selectedIndex=index;$('participantSelect').value=String(index);
+ $('participant').value=batchRows[index].name;$('number').value=batchRows[index].number;
+ $('prevParticipant').disabled=index===0;$('nextParticipant').disabled=index===batchRows.length-1;
+ $('selectedCount').textContent=(index+1)+' dari '+batchRows.length;
+ render();
+}
+function clearBatch(){
+ importGeneration++;
+ batchRows=[];selectedIndex=-1;$('batchFile').value='';$('batchWarning').textContent='';updateBatchUI();
+}
+$('batchFile').addEventListener('change',async()=>{
+ const file=$('batchFile').files[0],generation=++importGeneration;if(!file)return;
+ $('batchWarning').textContent='Membaca daftar peserta…';
+ try{
+   if(file.size>32*1024*1024)throw Error('File maksimal 32 MB. Bagi daftar menjadi beberapa file.');
+   const ext=file.name.toLowerCase().split('.').pop();
+   const rows=ext==='xlsx'?await readXLSX(await file.arrayBuffer()):ext==='csv'?readCSV(await file.text()):(()=>{throw Error('Gunakan file .xlsx atau .csv.')})();
+   const result=normalizeRows(rows);
+   if(generation!==importGeneration)return;
+   batchRows=result.records;selectedIndex=0;updateBatchUI();selectParticipant(0);
+   $('batchWarning').textContent=result.duplicates.length?'Perhatian: nomor sertifikat duplikat terdeteksi ('+result.duplicates.slice(0,5).join(', ')+(result.duplicates.length>5?', …':'')+'). Periksa sebelum ekspor.':'';
+   status('Impor berhasil: '+batchRows.length+' peserta.');
+ }catch(e){if(generation!==importGeneration)return;$('batchWarning').textContent=e.message;status('Impor gagal: '+e.message,true);$('batchFile').value=''}
+});
+$('participantSelect').addEventListener('change',()=>selectParticipant(Number($('participantSelect').value)));
+$('prevParticipant').addEventListener('click',()=>selectParticipant(selectedIndex-1));
+$('nextParticipant').addEventListener('click',()=>selectParticipant(selectedIndex+1));
+$('clearBatch').addEventListener('click',()=>{clearBatch();status('Daftar peserta dihapus.')});
+['participant','number'].forEach(id=>$(id).addEventListener('input',()=>{
+ if(selectedIndex<0)return;
+ const r=batchRows[selectedIndex];r[id==='participant'?'name':'number']=$(id).value;
+ const option=$('participantSelect').options[selectedIndex];option.textContent=(selectedIndex+1)+'. '+r.name+' — '+r.number;
+}));
+// Standard uncompressed ZIP writer. PNG and PDF already contain compressed data.
+const crcTable=Uint32Array.from({length:256},(_,i)=>{let n=i;for(let k=0;k<8;k++)n=(n&1)?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+function crc32(bytes){let c=0xffffffff;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return(c^0xffffffff)>>>0}
+class ZipWriter{
+ constructor(){this.parts=[];this.central=[];this.offset=0;this.count=0}
+ add(name,data){
+  const n=utf8.encode(name),bytes=typeof data==='string'?utf8.encode(data):data;
+  if(this.count>=65535||this.offset+bytes.length+1000>0xffffffff)throw Error('ZIP terlalu besar. Ekspor rentang peserta yang lebih kecil.');
+  const crc=crc32(bytes),local=new Uint8Array(30+n.length),l=new DataView(local.buffer);
+  l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x0800,true);l.setUint16(12,33,true);l.setUint32(14,crc,true);l.setUint32(18,bytes.length,true);l.setUint32(22,bytes.length,true);l.setUint16(26,n.length,true);local.set(n,30);
+  const central=new Uint8Array(46+n.length),d=new DataView(central.buffer);
+  d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x0800,true);d.setUint16(14,33,true);d.setUint32(16,crc,true);d.setUint32(20,bytes.length,true);d.setUint32(24,bytes.length,true);d.setUint16(28,n.length,true);d.setUint32(42,this.offset,true);central.set(n,46);
+  this.parts.push(local,bytes);this.central.push(central);this.offset+=local.length+bytes.length;this.count++;
+ }
+ finish(type='application/zip'){
+  const centralSize=this.central.reduce((n,b)=>n+b.length,0),end=new Uint8Array(22),v=new DataView(end.buffer);
+  v.setUint32(0,0x06054b50,true);v.setUint16(8,this.count,true);v.setUint16(10,this.count,true);v.setUint32(12,centralSize,true);v.setUint32(16,this.offset,true);
+  return new Blob([...this.parts,...this.central,end],{type});
+ }
+}
+function templateXLSX(){
+ const z=new ZipWriter(),xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rns='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pns='http://schemas.openxmlformats.org/package/2006/relationships';
+ z.add('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+ z.add('_rels/.rels','<Relationships xmlns="'+pns+'"><Relationship Id="rId1" Type="'+rns+'/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+ z.add('xl/workbook.xml','<workbook xmlns="'+xmlns+'" xmlns:r="'+rns+'"><sheets><sheet name="Peserta" sheetId="1" r:id="rId1"/></sheets></workbook>');
+ z.add('xl/_rels/workbook.xml.rels','<Relationships xmlns="'+pns+'"><Relationship Id="rId1" Type="'+rns+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rns+'/styles" Target="styles.xml"/></Relationships>');
+ z.add('xl/styles.xml','<styleSheet xmlns="'+xmlns+'"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+ const data=[['Nama Peserta','Nomor Sertifikat'],['Contoh Peserta 1','NETCO/SFT-001/XI/26'],['Contoh Peserta 2','NETCO/SFT-002/XI/26']];
+ const rows=data.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((value,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="inlineStr"'+(j?' s="1"':'')+'><is><t>'+value+'</t></is></c>').join('')+'</row>').join('');
+ z.add('xl/worksheets/sheet1.xml','<worksheet xmlns="'+xmlns+'"><cols><col min="1" max="1" width="33" customWidth="1"/><col min="2" max="2" width="31" customWidth="1" style="1"/></cols><sheetData>'+rows+'</sheetData></worksheet>');
+ return z.finish('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+$('templateXLSX').addEventListener('click',()=>download(templateXLSX(),'xlsx','Template Peserta Sertifikat'));
+$('templateCSV').addEventListener('click',()=>download(new Blob(['\uFEFFNama Peserta,Nomor Sertifikat\r\nContoh Peserta 1,NETCO/SFT-001/XI/26\r\nContoh Peserta 2,NETCO/SFT-002/XI/26\r\n'],{type:'text/csv;charset=utf-8'}),'csv','Template Peserta Sertifikat'));
+function safePart(text,max=80){return String(text).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').trim().replace(/[. ]+$/g,'').slice(0,max)||'Peserta'}
+$('cancelBatch').addEventListener('click',()=>{cancelBatch=true;status('Membatalkan ekspor…')});
+$('batchExport').addEventListener('click',async()=>{
+ if(busy||!batchRows.length)return;
+ const start=Number($('rangeStart').value),end=Number($('rangeEnd').value),format=$('batchFormat').value;
+ if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end>batchRows.length||start>end){status('Rentang peserta tidak valid.',true);return}
+ const subset=batchRows.slice(start-1,end);
+ if(subset.some(r=>!r.name.trim()||!r.number.trim())){status('Ada nama atau nomor sertifikat kosong; lengkapi daftar sebelum ekspor.',true);return}
+ if(subset.length>300&&!confirm('Ekspor lebih dari 300 sertifikat dapat menggunakan banyak memori. Lanjutkan?'))return;
+ const dups=new Set(),seen=new Set();for(const r of subset){if(seen.has(r.number))dups.add(r.number);seen.add(r.number)}
+ if(dups.size&&!confirm('Terdapat '+dups.size+' nomor sertifikat yang sama. Tetap ekspor?'))return;
+ busy=true;cancelBatch=false;
+ const controls=Array.from(document.querySelectorAll('input,select,textarea,button')).filter(el=>el.id!=='cancelBatch');
+ const old=controls.map(el=>el.disabled);controls.forEach(el=>el.disabled=true);
+ $('cancelBatch').hidden=false;$('batchProgress').hidden=false;$('batchProgress').value=0;$('batchProgress').max=subset.length;
+ try{
+  await logoReady;const zip=new ZipWriter();
+  for(let i=0;i<subset.length;i++){
+   if(cancelBatch)throw Error('Ekspor dibatalkan.');
+   const r=subset[i];status('Membuat sertifikat '+(i+1)+' dari '+subset.length+'…');render(r);
+   const blob=format==='pdf'?await createPDF():await makeBlob('image/png');
+   const name=String(start+i).padStart(String(batchRows.length).length, '0')+' - '+safePart(r.name)+' - '+safePart(r.number,65)+'.'+format;
+   zip.add(name,new Uint8Array(await blob.arrayBuffer()));$('batchProgress').value=i+1;
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  if(cancelBatch)throw Error('Ekspor dibatalkan.');
+  download(zip.finish(),'zip','Certificates '+start+'-'+end+' ('+format.toUpperCase()+')');status('ZIP siap diunduh — '+subset.length+' sertifikat.');
+ }catch(e){status(e.message,true)}finally{
+  controls.forEach((el,i)=>el.disabled=old[i]);$('batchProgress').hidden=true;$('cancelBatch').hidden=true;busy=false;render();
+ }
+});
+
 render();
 loadDefaultLogos();
 </script>
