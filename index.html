@@ -1,0 +1,213 @@
+
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificate Studio — Generator Sertifikat</title>
+<style>
+:root{--navy:#153e60;--deep:#0c2b46;--gold:#d8a846;--ink:#172e3e;--muted:#64748b;--line:#e2e8f0;--page:#f3f6f9}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font-family:Arial,sans-serif;font-size:14px}
+header{background:var(--deep);color:white;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}.emblem{border:1px solid #eac365;color:#f5d17d;padding:8px 11px;border-radius:8px;font-size:20px}h1{margin:0 0 4px;font-size:20px;letter-spacing:.2px}header p{margin:0;color:#b9ccdd;font-size:12px}header .tag{font-size:12px;color:#f0ce81;border:1px solid #53667b;border-radius:20px;padding:7px 12px;white-space:nowrap}
+main{max-width:1700px;margin:auto;padding:24px;display:grid;grid-template-columns:minmax(310px,365px) minmax(0,1fr);gap:24px;align-items:start}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 16px #153e6009;padding:20px}
+h2{margin:0;font-size:17px}h3{font-size:13px;color:var(--navy);letter-spacing:.5px;text-transform:uppercase;margin:20px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+small,.hint{display:block;color:var(--muted);font-size:12px;line-height:1.5}.hint{margin:5px 0 0}
+label{display:block;font-size:12px;font-weight:650;margin:12px 0 6px}input:not([type=file]),textarea,select{width:100%;border:1px solid #cdd6e0;border-radius:8px;background:white;color:var(--ink);font:inherit;padding:10px;outline:none}
+textarea{resize:vertical;min-height:62px}input:focus,textarea:focus,select:focus{border-color:#3c7194;box-shadow:0 0 0 3px #cce4f5}
+input[type=file]{max-width:100%;width:100%;font-size:12px;padding:5px 0;color:var(--muted)}
+input[type=file]::file-selector-button{background:#eff4f8;color:var(--navy);border:1px solid #d7e0e8;border-radius:6px;padding:7px;margin-right:7px;cursor:pointer}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.upload-row{border:1px dashed #c8d5df;border-radius:9px;padding:10px;margin:9px 0}.upload-row label{margin:0 0 5px}.upload-line{display:flex;align-items:center;gap:6px}.clear{font:inherit;font-size:12px;background:none;border:0;color:#a14444;cursor:pointer;padding:5px 2px;flex-shrink:0}.clear:hover{text-decoration:underline}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}button{font:inherit;font-weight:600;border:1px solid #d1dce5;border-radius:8px;padding:10px 14px;cursor:pointer;background:white;color:var(--navy)}button:hover{filter:brightness(.96)}button:disabled{opacity:.5;cursor:wait}.primary{background:var(--navy);color:white;border-color:var(--navy)}.gold{background:#f4e6c2;color:#533d12;border-color:#e8d19b}.full{width:100%}
+.preview{position:sticky;top:20px}.preview-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px}.live{color:#166948;font-size:12px;display:flex;align-items:center;gap:6px}.live:before{content:"";width:8px;height:8px;background:#35a36b;border-radius:50%}.canvas-wrap{background:#e8edf1;border:1px solid #dbe3ea;border-radius:10px;padding:16px;overflow:hidden}canvas{display:block;width:100%;height:auto;background:white;box-shadow:0 4px 18px #102f4920}.footer-note{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
+#status{margin:12px 0 0;min-height:18px;color:#277054;font-size:12px;line-height:1.4}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:12px;gap:12px}.preview{position:static;grid-row:1}.panel{padding:15px}header{padding:14px}.canvas-wrap{padding:7px}.tag{display:none}}
+@media print{@page{size:A4 landscape;margin:0}body{background:white}header,.editor,.preview-header,.actions,.footer-note,#status{display:none!important}main{display:block;margin:0;padding:0;max-width:none}.preview{position:static;padding:0;border:0;box-shadow:none;border-radius:0;overflow:hidden}.canvas-wrap{padding:0;background:white;border:none;border-radius:0;height:210mm;display:flex;align-items:center;justify-content:center}canvas{width:auto;max-width:297mm;height:auto;max-height:210mm;box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><span class="emblem">✦</span><div><h1>Certificate Studio</h1><p>Generator sertifikat pelatihan · Blue &amp; Gold Edition</p></div></div><span class="tag">100% Offline</span>
+</header>
+<main>
+<section class="panel editor" aria-label="Formulir">
+<h2>Data sertifikat</h2><p class="hint">Isi formulir, unggah logo dan tanda tangan. Preview akan berubah otomatis.</p>
+<h3>01 — Peserta &amp; pelatihan</h3>
+<label for="certificateTitle">Judul sertifikat</label><input id="certificateTitle" value="CERTIFICATE">
+<label for="number">Nomor sertifikat (opsional)</label><input id="number" value="CERT/TRN-001/XI/26">
+<label for="presentation">Kalimat pembuka</label><input id="presentation" value="This certificate is proudly presented to">
+<label for="participant">Nama peserta</label><input id="participant" value="Nama Peserta" placeholder="Nama lengkap">
+<label for="role">Peran / jenis partisipasi</label><input id="role" value="PARTICIPANT" list="roles"><datalist id="roles"><option value="PARTICIPANT"><option value="TRAINER"><option value="SPEAKER"><option value="MODERATOR"><option value="COMMITTEE"><option value="ATTENDEE"></datalist>
+<label for="training">Judul training / acara</label><textarea id="training" rows="2">Judul Training atau Workshop</textarea>
+<label for="eventDate">Tanggal pelaksanaan (teks bebas)</label><input id="eventDate" value="November 28, 2026" placeholder="e.g. April 11, 2026">
+<h3>02 — Penandatangan</h3>
+<label for="signer">Nama penandatangan</label><input id="signer" value="Nama Penandatangan">
+<label for="position">Jabatan / instansi</label><input id="position" value="Position / Organization">
+<div class="upload-row"><label for="signature">Tanda tangan (PNG/JPG/WebP)</label><div class="upload-line"><input id="signature" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" class="clear" data-clear="signature">Hapus</button></div><small>Disarankan PNG berlatar transparan.</small></div>
+<h3>03 — Logo organisasi</h3>
+<div class="upload-row"><label for="logoLeft">Logo kiri bawah</label><div class="upload-line"><input id="logoLeft" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" class="clear" data-clear="logoLeft">Hapus</button></div></div>
+<div class="upload-row"><label for="logoRight">Logo kanan bawah</label><div class="upload-line"><input id="logoRight" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" class="clear" data-clear="logoRight">Hapus</button></div></div>
+<div class="upload-row"><label for="logoBadge">Logo medali kiri atas (opsional)</label><div class="upload-line"><input id="logoBadge" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" class="clear" data-clear="logoBadge">Hapus</button></div><small>Jika kosong, memakai logo kiri bawah atau ornament bintang.</small></div>
+<div class="actions"><button type="button" class="full" id="reset">Reset formulir</button></div>
+<p class="hint">Gunakan hanya logo dan tanda tangan yang Anda berwenang gunakan. Gambar diproses di perangkat Anda.</p>
+</section>
+<section class="panel preview">
+<div class="preview-header"><h2>Preview sertifikat</h2><span class="live">Live preview</span></div>
+<div class="canvas-wrap"><canvas id="certificate" width="3200" height="2154" role="img" aria-label="Pratinjau sertifikat biru dan emas"></canvas></div>
+<div class="actions">
+<button type="button" class="primary" id="downloadPNG">Unduh PNG</button>
+<button type="button" class="gold" id="downloadPDF">Unduh PDF</button>
+<button type="button" id="print">Cetak</button>
+</div>
+<div class="footer-note"><span>PNG: 3200 × 2154 px · PDF: A4 landscape</span><span>Tanpa server atau internet</span></div>
+<p id="status" role="status" aria-live="polite"></p>
+</section>
+</main>
+<script>
+'use strict';
+const W=1600,H=1077,S=2;
+const canvas=document.getElementById('certificate');
+const c=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const defaults=Object.fromEntries(['certificateTitle','number','presentation','participant','role','training','eventDate','signer','position'].map(id=>[id,$(id).value]));
+const assets={signature:null,logoLeft:null,logoRight:null,logoBadge:null};
+const requests={signature:0,logoLeft:0,logoRight:0,logoBadge:0};
+const NAVY='#143e60', BLUE='#235779', DARK='#16232d';
+const sans='Arial, Helvetica, sans-serif', serif='Georgia, Times New Roman, serif';
+function path(d,fill,stroke,width=1){
+ const p=new Path2D(d);
+ if(fill){c.fillStyle=fill;c.fill(p)}
+ if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke(p)}
+}
+function line(x1,y1,x2,y2,color,width=1){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+function goldGradient(x1,y1,x2,y2){let g=c.createLinearGradient(x1,y1,x2,y2);g.addColorStop(0,'#b17b2b');g.addColorStop(.23,'#e2bc65');g.addColorStop(.44,'#fff1b2');g.addColorStop(.69,'#d8a743');g.addColorStop(1,'#a56d26');return g}
+function corner(x,y,rot){
+ c.save();c.translate(x,y);c.rotate(rot);c.strokeStyle=NAVY;c.lineWidth=3;c.lineCap='round';
+ path('M 0 108 L 0 0 L 108 0',null,NAVY,3);
+ path('M 9 53 Q 65 15 88 8 Q 80 42 44 70 Q 35 49 54 32 Q 29 30 18 12 Q 14 5 23 8 C 45 12 45 42 31 50 C 15 60 10 43 20 33 M 70 12 C 51 20 56 37 65 33 C 84 25 83 52 94 43 C 102 33 89 27 88 35 M 11 66 C 22 54 45 62 44 77 C 44 92 23 94 25 79 C 27 70 37 73 35 80 M 16 97 Q 25 99 24 107',null,NAVY,2.8);
+ c.beginPath();c.arc(51,15,4,0,Math.PI*2);c.fillStyle=NAVY;c.fill();
+ c.restore();
+}
+function background(){
+ c.fillStyle='#fff';c.fillRect(0,0,W,H);
+ c.strokeStyle=NAVY;c.lineWidth=3;c.strokeRect(61,63,1477,1007);
+ corner(1526,75,Math.PI/2);corner(73,1058,-Math.PI/2);
+ // Cream, gold and midnight blue waves.
+ path('M0 0 H1600 V0 C1390 99 1030 130 790 104 C475 65 214 130 0 298 Z','#e6dfbb');
+ path('M0 0 H1600 C1305 107 985 132 780 104 C500 62 239 100 0 207 Z','#f6f1d0');
+ path('M0 0 H1588 C1301 106 947 135 645 98 C371 61 154 91 0 139 Z','#f0c969');
+ path('M0 0 H1534 C1249 90 944 119 651 82 C372 48 162 71 0 120 Z',NAVY);
+ path('M278 0 C609 82 1114 76 1501 0 Z','#265477');
+ path('M0 1077 H1600 V834 C1380 982 1115 1038 854 1045 C548 1052 297 1056 0 1077 Z','#e6dfbb');
+ path('M0 1077 H1600 V913 C1368 1037 1134 1066 873 1040 C620 1014 342 1042 0 1077 Z','#f6f1d0');
+ path('M215 1077 H1600 V996 C1320 1090 1210 1070 970 1039 C692 1004 462 1025 215 1077 Z','#f0c969');
+ path('M314 1077 H1600 V1011 C1338 1093 1193 1080 939 1050 C704 1023 503 1041 314 1077 Z',NAVY);
+}
+function imgFit(img,x,y,w,h){if(!img)return;const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;c.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+function badge(){
+ const x=194,y=210;
+ path('M152 251 L236 251 L236 358 L194 322 L152 358 Z',goldGradient(153,258,235,353));
+ c.beginPath();c.arc(x,y,76,0,Math.PI*2);c.fillStyle=goldGradient(x-70,y-60,x+55,y+75);c.fill();
+ c.beginPath();c.arc(x,y,62,0,Math.PI*2);c.fillStyle='#fcf9e8';c.fill();
+ c.beginPath();c.arc(x,y,57,0,Math.PI*2);c.fillStyle='white';c.fill();
+ c.save();c.beginPath();c.arc(x,y,54,0,Math.PI*2);c.clip();
+ const logo=assets.logoBadge||assets.logoLeft;
+ if(logo)imgFit(logo,x-46,y-45,92,90);
+ else {path('M194 170 L202 202 L234 210 L202 218 L194 250 L186 218 L154 210 L186 202 Z',NAVY);}
+ c.restore();
+}
+function font(size,family,weight){return weight+' '+size+'px '+family}
+function centered(text,y,size,maxWidth,family=sans,weight='normal',color=DARK){
+ text=String(text||'').trim().replace(/\s+/g,' ');
+ if(!text)return;
+ c.font=font(size,family,weight);
+ while(c.measureText(text).width>maxWidth&&size>12){size-=1;c.font=font(size,family,weight)}
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(text,W/2,y,maxWidth);
+}
+function wrap(text,maxWidth){
+ const words=text.trim().split(/\s+/).filter(Boolean),lines=[];let current='';
+ for(const word of words){
+   const attempt=current?current+' '+word:word;
+   if(c.measureText(attempt).width<=maxWidth){current=attempt}
+   else{
+     if(current){lines.push(current);current=''}
+     if(c.measureText(word).width<=maxWidth){current=word}
+     else{for(const ch of word){if(c.measureText(current+ch).width>maxWidth&&current){lines.push(current);current=''}current+=ch}}
+   }
+ }
+ if(current)lines.push(current);return lines;
+}
+function multiline(text,y,maxWidth,startSize,minSize,maxLines,weight='bold',family=sans,color=BLUE){
+ let size=startSize,lines=[];text=String(text||'').trim();if(!text)return;
+ for(;size>=minSize;size--){c.font=font(size,family,weight);lines=wrap(text,maxWidth);if(lines.length<=maxLines)break;}
+ // Preserve the full title even for exceptionally long input by fitting more lines more tightly.
+ if(lines.length>maxLines){size=minSize;while(lines.length>maxLines&&size>12){size--;c.font=font(size,family,weight);lines=wrap(text,maxWidth)}}
+ c.font=font(size,family,weight);c.fillStyle=color;c.textBaseline='middle';c.textAlign='center';
+ const pitch=Math.min(size*1.22,72/Math.max(1,lines.length-1));
+ lines.forEach((l,i)=>c.fillText(l,W/2,y+(i-(lines.length-1)/2)*pitch,maxWidth));
+}
+function render(){
+ c.setTransform(S,0,0,S,0,0);c.clearRect(0,0,W,H);
+ background();badge();
+ centered($('certificateTitle').value,217,102,1130,sans,'normal',NAVY);
+ centered($('number').value,285,30,1050,sans,'normal',DARK);
+ centered($('presentation').value,352,30,1120,sans,'normal',DARK);
+ centered($('participant').value,438,78,1250,serif,'normal',BLUE);
+ line(244,485,1356,485,'#253540',1.7);
+ centered('For participation as',522,29,1100,sans,'normal',DARK);
+ centered($('role').value,593,71,1180,serif,'bold',BLUE);
+ centered('In the event titled',652,28,1100,sans,'normal',DARK);
+ const event=$('training').value.trim();
+ multiline(event?'“'+event+'”':'',700,1230,35,22,2,'bold',sans,BLUE);
+ centered($('eventDate').value.trim()?'conducted on '+$('eventDate').value.trim():'',752,28,1200,sans,'normal',DARK);
+ imgFit(assets.logoLeft,168,785,265,121);
+ imgFit(assets.logoRight,1171,785,265,121);
+ imgFit(assets.signature,615,781,370,128);
+ centered($('signer').value,939,31,1050,sans,'bold',NAVY);
+ centered($('position').value,980,29,1050,sans,'normal',DARK);
+}
+function status(message,isError=false){$('status').textContent=message;$('status').style.color=isError?'#a14444':'#277054'}
+Object.keys(defaults).forEach(id=>$(id).addEventListener('input',render));
+Object.keys(assets).forEach(id=>$(id).addEventListener('change',()=>{
+ const f=$(id).files[0];const request=++requests[id];if(!f){assets[id]=null;render();return}
+ if(!/^image\/(png|jpeg|webp)$/.test(f.type)){status('Pilih gambar PNG, JPG, atau WebP.',true);$(id).value='';assets[id]=null;render();return}
+ if(f.size>20*1024*1024){status('Ukuran gambar maksimal 20 MB.',true);$(id).value='';assets[id]=null;render();return}
+ const url=URL.createObjectURL(f),image=new Image();
+ image.onload=()=>{URL.revokeObjectURL(url);if(request!==requests[id])return;assets[id]=image;render();status('Gambar berhasil dimuat.')};
+ image.onerror=()=>{URL.revokeObjectURL(url);if(request!==requests[id])return;status('Gambar tidak dapat dibuka.',true);$(id).value='';assets[id]=null;render()};
+ image.src=url;
+}));
+function clearAsset(id){requests[id]++;assets[id]=null;$(id).value='';render()}
+document.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',()=>clearAsset(b.dataset.clear)));
+$('reset').addEventListener('click',()=>{if(!confirm('Reset semua data dan gambar?'))return;Object.entries(defaults).forEach(([id,value])=>$(id).value=value);Object.keys(assets).forEach(clearAsset);render();status('Formulir direset.')});
+function filename(){return 'Certificate - '+($('participant').value.trim()||'Participant').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)}
+function download(blob,ext){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename()+'.'+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+function makeBlob(type,quality){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Gagal membuat gambar')),type,quality))}
+$('downloadPNG').addEventListener('click',async()=>{try{render();download(await makeBlob('image/png'),'png');status('Unduhan PNG dimulai.')}catch(e){status(e.message,true)}});
+// Minimal PDF writer: embed a high-resolution JPEG onto a landscape A4 page.
+// No external dependencies, APIs or uploads.
+async function createPDF(){
+ const jpeg=new Uint8Array(await (await makeBlob('image/jpeg',0.98)).arrayBuffer());
+ const encoder=new TextEncoder(),parts=[],offsets=[0];let total=0;
+ const add=x=>{const data=typeof x==='string'?encoder.encode(x):x;parts.push(data);total+=data.length};
+ const obj=(id,body)=>{offsets[id]=total;add(id+' 0 obj\n');add(body);add('\nendobj\n')};
+ const pw=841.89,ph=595.28, iw=pw,ih=iw*H/W, actualH=Math.min(ih,ph),actualW=actualH*W/H;
+ const dx=((pw-actualW)/2).toFixed(3),dy=((ph-actualH)/2).toFixed(3);
+ const stream='q\n'+actualW.toFixed(3)+' 0 0 '+actualH.toFixed(3)+' '+dx+' '+dy+' cm\n/Im0 Do\nQ\n';
+ add('%PDF-1.4\n');add(new Uint8Array([37,226,227,207,211,10]));
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Count 1 /Kids [3 0 R] >>');
+ obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+ offsets[4]=total;add('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+canvas.width+' /Height '+canvas.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n');add(jpeg);add('\nendstream\nendobj\n');
+ obj(5,'<< /Length '+encoder.encode(stream).length+' >>\nstream\n'+stream+'endstream');
+ const xref=total;add('xref\n0 6\n0000000000 65535 f \n');
+ for(let i=1;i<=5;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+ add('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+ return new Blob(parts,{type:'application/pdf'});
+}
+$('downloadPDF').addEventListener('click',async()=>{const b=$('downloadPDF');b.disabled=true;try{render();download(await createPDF(),'pdf');status('Unduhan PDF dimulai.')}catch(e){status(e.message,true)}finally{b.disabled=false}});
+$('print').addEventListener('click',()=>{render();window.print()});
+render();
+</script>
+</body>
+</html>
